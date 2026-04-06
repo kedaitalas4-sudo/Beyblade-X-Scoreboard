@@ -309,7 +309,7 @@ export default function Home() {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, maxWidth: 1200, width: "100%", margin: "0 auto" }}>
         <ArenaPanel
           arenaId="arena1" match={arena1} bumpBlue={bumpBlue1} bumpRed={bumpRed1}
-          tournamentRunning={tournamentRunning}
+          tournamentRunning={tournamentRunning} players={players}
           onChange={(team, delta, reason) => handleChange("arena1", team, delta, reason)}
           onUndo={() => handleUndo("arena1")} onResetScores={() => handleResetScores("arena1")}
           onDetermineWinner={() => handleDetermineWinner("arena1")}
@@ -318,7 +318,7 @@ export default function Home() {
         />
         <ArenaPanel
           arenaId="arena2" match={arena2} bumpBlue={bumpBlue2} bumpRed={bumpRed2}
-          tournamentRunning={tournamentRunning}
+          tournamentRunning={tournamentRunning} players={players}
           onChange={(team, delta, reason) => handleChange("arena2", team, delta, reason)}
           onUndo={() => handleUndo("arena2")} onResetScores={() => handleResetScores("arena2")}
           onDetermineWinner={() => handleDetermineWinner("arena2")}

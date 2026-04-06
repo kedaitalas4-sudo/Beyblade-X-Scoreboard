@@ -1,6 +1,8 @@
-import type { ArenaId, CurrentMatch } from "@/lib/types";
+import type { ArenaId, CurrentMatch, Player } from "@/lib/types";
 
 const MIN = -10, MAX = 10;
+
+const BEY_COLORS = ["#00aaff", "#ff2a2a", "#ffd700"];
 
 interface Props {
   arenaId: ArenaId;
@@ -8,6 +10,7 @@ interface Props {
   bumpBlue: boolean;
   bumpRed: boolean;
   tournamentRunning?: boolean;
+  players?: Player[];
   onChange: (team: "blue" | "red", delta: number, reason: string) => void;
   onUndo: () => void;
   onResetScores: () => void;
@@ -26,8 +29,45 @@ const arenaAccent: Record<ArenaId, string> = {
   arena2: "#c084fc",
 };
 
+function BeybladeList({ beyblades }: { beyblades: [string, string, string] }) {
+  const filled = beyblades.filter((b) => b.trim() !== "");
+  if (filled.length === 0) return null;
+  return (
+    <div style={{
+      display: "flex", flexWrap: "wrap", gap: 4, justifyContent: "center",
+      marginTop: 4, padding: "0 4px",
+    }}>
+      {beyblades.map((bey, i) =>
+        bey.trim() ? (
+          <div key={i} style={{
+            display: "flex", alignItems: "center", gap: 4,
+            padding: "3px 8px",
+            borderRadius: 6,
+            border: `1px solid ${BEY_COLORS[i]}44`,
+            background: `${BEY_COLORS[i]}10`,
+          }}>
+            <div style={{
+              width: 14, height: 14, borderRadius: "50%",
+              border: `1px solid ${BEY_COLORS[i]}88`,
+              background: `${BEY_COLORS[i]}25`,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 7, fontWeight: 700, color: BEY_COLORS[i],
+              fontFamily: "'Orbitron',monospace", flexShrink: 0,
+            }}>{i + 1}</div>
+            <span style={{
+              color: BEY_COLORS[i], fontSize: 9, fontWeight: 600,
+              letterSpacing: 0.5, fontFamily: "'Rajdhani',sans-serif",
+              whiteSpace: "nowrap",
+            }}>{bey}</span>
+          </div>
+        ) : null
+      )}
+    </div>
+  );
+}
+
 export default function ArenaPanel({
-  arenaId, match, bumpBlue, bumpRed, tournamentRunning = false,
+  arenaId, match, bumpBlue, bumpRed, tournamentRunning = false, players = [],
   onChange, onUndo, onResetScores, onDetermineWinner, onSelectMatch, onCancel,
 }: Props) {
   const noMatch = !match;
@@ -35,6 +75,20 @@ export default function ArenaPanel({
   const blueScore = match?.blueScore ?? 0;
   const redScore = match?.redScore ?? 0;
   const accent = arenaAccent[arenaId];
+
+  const bluePlayer = players.find((p) => p.id === match?.bluePlayerId);
+  const redPlayer = players.find((p) => p.id === match?.redPlayerId);
+
+  function normBeyblades(p?: Player): [string, string, string] {
+    if (!p) return ["", "", ""];
+    const b = p.beyblades;
+    if (Array.isArray(b)) return b;
+    const r = b as unknown as Record<number, string>;
+    return [r?.[0] ?? "", r?.[1] ?? "", r?.[2] ?? ""];
+  }
+
+  const blueBeys = normBeyblades(bluePlayer);
+  const redBeys = normBeyblades(redPlayer);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1, minWidth: 0 }}>
@@ -57,6 +111,7 @@ export default function ArenaPanel({
           <div className="team-input blue" style={{ fontSize: "clamp(11px,2.5vw,15px)", padding: "8px 10px", textAlign: "center" }}>
             {match?.blueName ?? "—"}
           </div>
+          {match && <BeybladeList beyblades={blueBeys} />}
           <div className={`score-num blue${bumpBlue ? " bump" : ""}`} style={{ fontSize: "clamp(44px,10vw,72px)" }}>
             {blueScore}
           </div>
@@ -80,6 +135,7 @@ export default function ArenaPanel({
           <div className="team-input red" style={{ fontSize: "clamp(11px,2.5vw,15px)", padding: "8px 10px", textAlign: "center" }}>
             {match?.redName ?? "—"}
           </div>
+          {match && <BeybladeList beyblades={redBeys} />}
           <div className={`score-num red${bumpRed ? " bump" : ""}`} style={{ fontSize: "clamp(44px,10vw,72px)" }}>
             {redScore}
           </div>
