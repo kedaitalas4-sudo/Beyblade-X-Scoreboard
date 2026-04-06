@@ -115,10 +115,13 @@ export interface HallOfFameEntry {
   name: string;
   champion: string | null;
   championName: string | null;
+  championBeyblades?: [string, string, string];
   second: string | null;
   secondName: string | null;
+  secondBeyblades?: [string, string, string];
   third: string | null;
   thirdName: string | null;
+  thirdBeyblades?: [string, string, string];
   startedAt: number;
   endedAt: number;
   totalRounds: number;
