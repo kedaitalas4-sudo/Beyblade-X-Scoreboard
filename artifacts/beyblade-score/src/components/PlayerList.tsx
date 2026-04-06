@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { removePlayer } from "@/lib/firebaseHelpers";
+import { removePlayer, updatePlayer } from "@/lib/firebaseHelpers";
 import type { GroupId, Player, MatchRecord, Tournament } from "@/lib/types";
 
 interface Props {
@@ -16,9 +16,59 @@ const BEY_COLORS = ["#00aaff", "#ff2a2a", "#ffd700"];
 const RANK_COLORS = ["#ffd700", "#c0c0c0", "#cd7f32"];
 const RANK_LABELS = ["🥇", "🥈", "🥉"];
 
+const inputBase: React.CSSProperties = {
+  width: "100%",
+  padding: "7px 10px",
+  borderRadius: 8,
+  border: "1px solid rgba(255,255,255,0.15)",
+  background: "rgba(255,255,255,0.05)",
+  color: "#fff",
+  fontFamily: "'Rajdhani', sans-serif",
+  fontSize: 13,
+  fontWeight: 600,
+  outline: "none",
+  letterSpacing: 0.8,
+};
+
 export default function PlayerList({ players, matchHistory, tournament, onAddPlayer, tournamentRunning = false }: Props) {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editBeyblades, setEditBeyblades] = useState<[string, string, string]>(["", "", ""]);
+  const [saving, setSaving] = useState(false);
+
+  function startEdit(player: Player, e: React.MouseEvent) {
+    e.stopPropagation();
+    const beys: [string, string, string] = Array.isArray(player.beyblades)
+      ? player.beyblades
+      : [(player.beyblades as unknown as Record<number, string>)?.[0] ?? "", (player.beyblades as unknown as Record<number, string>)?.[1] ?? "", (player.beyblades as unknown as Record<number, string>)?.[2] ?? ""];
+    setEditName(player.name);
+    setEditBeyblades(beys);
+    setEditingId(player.id);
+    setExpandedId(player.id);
+    setConfirmDelete(null);
+  }
+
+  async function saveEdit(id: string) {
+    if (!editName.trim()) return;
+    setSaving(true);
+    await updatePlayer(id, editName.trim(), editBeyblades);
+    setSaving(false);
+    setEditingId(null);
+    setExpandedId(null);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setExpandedId(null);
+  }
+
+  function setBey(index: number, value: string) {
+    const next: [string, string, string] = [...editBeyblades] as [string, string, string];
+    next[index] = value;
+    setEditBeyblades(next);
+  }
 
   /** Count bye wins for a player across all swiss rounds */
   function getByeWins(playerId: string): number {
@@ -54,13 +104,13 @@ export default function PlayerList({ players, matchHistory, tournament, onAddPla
 
   const groupA = sortedAll.filter((p) => p.groupId === "A");
   const groupB = sortedAll.filter((p) => p.groupId === "B");
-  const ungrouped = sortedAll.filter((p) => !p.groupId);
 
   function PlayerCard({ player, index, accentColor }: { player: typeof withStats[number]; index: number; accentColor?: string }) {
     const { stats } = player;
     const winRate = stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0;
     const pointColor = stats.totalPoints > 0 ? "#00aaff" : stats.totalPoints < 0 ? "#ff2a2a" : "rgba(255,255,255,0.5)";
     const isExpanded = expandedId === player.id;
+    const isEditing = editingId === player.id;
     const beyblades: [string, string, string] = Array.isArray(player.beyblades)
       ? player.beyblades
       : [(player.beyblades as unknown as Record<number, string>)?.[0] ?? "", (player.beyblades as unknown as Record<number, string>)?.[1] ?? "", (player.beyblades as unknown as Record<number, string>)?.[2] ?? ""];
@@ -71,10 +121,15 @@ export default function PlayerList({ players, matchHistory, tournament, onAddPla
       ? `rgba(${index === 0 ? "255,215,0" : index === 1 ? "192,192,192" : "205,127,50"},0.04)`
       : "rgba(255,255,255,0.02)";
 
+    const canExpand = hasBeyblades || !tournamentRunning;
+
     return (
       <div key={player.id}>
         <div
-          onClick={() => hasBeyblades && setExpandedId(isExpanded ? null : player.id)}
+          onClick={() => {
+            if (isEditing) return;
+            if (canExpand) setExpandedId(isExpanded ? null : player.id);
+          }}
           style={{
             display: "grid",
             gridTemplateColumns: "26px 1fr 60px 70px",
@@ -86,7 +141,7 @@ export default function PlayerList({ players, matchHistory, tournament, onAddPla
             borderBottomRightRadius: isExpanded ? 0 : 10,
             borderRadius: isExpanded ? "10px 10px 0 0" : 10,
             background: rankBg,
-            cursor: hasBeyblades ? "pointer" : "default",
+            cursor: canExpand ? "pointer" : "default",
             transition: "background 0.15s, border-color 0.15s",
           }}
         >
@@ -110,29 +165,47 @@ export default function PlayerList({ players, matchHistory, tournament, onAddPla
             }}>
               {player.name}
             </div>
-            {hasBeyblades && (
+            {canExpand && !isEditing && (
               <span style={{
                 fontSize: 8, color: "rgba(255,255,255,0.25)",
                 transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)",
                 display: "inline-block", transition: "transform 0.2s", flexShrink: 0,
               }}>▼</span>
             )}
-            {confirmDelete === player.id ? (
-              <div style={{ display: "flex", gap: 3, flexShrink: 0, marginLeft: 4 }} onClick={(e) => e.stopPropagation()}>
-                <button onClick={() => { removePlayer(player.id); setConfirmDelete(null); }}
-                  style={{ padding: "2px 7px", background: "rgba(255,42,42,0.2)", border: "1px solid #ff2a2a", color: "#ff2a2a", borderRadius: 4, cursor: "pointer", fontSize: 9 }}>
-                  Hapus
-                </button>
-                <button onClick={() => setConfirmDelete(null)}
-                  style={{ padding: "2px 6px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.5)", borderRadius: 4, cursor: "pointer", fontSize: 9 }}>
-                  Batal
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={(e) => { e.stopPropagation(); setConfirmDelete(player.id); }}
-                style={{ padding: "1px 5px", background: "transparent", border: "none", color: "rgba(255,255,255,0.18)", cursor: "pointer", fontSize: 10, flexShrink: 0 }}
-              >✕</button>
+
+            {/* Controls — only shown when tournament NOT running */}
+            {!tournamentRunning && (
+              <>
+                {confirmDelete === player.id ? (
+                  <div style={{ display: "flex", gap: 3, flexShrink: 0, marginLeft: 4 }} onClick={(e) => e.stopPropagation()}>
+                    <button onClick={() => { removePlayer(player.id); setConfirmDelete(null); }}
+                      style={{ padding: "2px 7px", background: "rgba(255,42,42,0.2)", border: "1px solid #ff2a2a", color: "#ff2a2a", borderRadius: 4, cursor: "pointer", fontSize: 9 }}>
+                      Hapus
+                    </button>
+                    <button onClick={() => setConfirmDelete(null)}
+                      style={{ padding: "2px 6px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.5)", borderRadius: 4, cursor: "pointer", fontSize: 9 }}>
+                      Batal
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", gap: 2, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={(e) => startEdit(player, e)}
+                      title="Edit pemain"
+                      style={{ padding: "1px 5px", background: "transparent", border: "none", color: "rgba(255,215,0,0.45)", cursor: "pointer", fontSize: 10, flexShrink: 0 }}
+                    >✎</button>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setConfirmDelete(player.id); }}
+                      style={{ padding: "1px 5px", background: "transparent", border: "none", color: "rgba(255,255,255,0.18)", cursor: "pointer", fontSize: 10, flexShrink: 0 }}
+                    >✕</button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Lock icon when tournament is running */}
+            {tournamentRunning && (
+              <span style={{ fontSize: 9, color: "rgba(255,120,0,0.4)", flexShrink: 0, marginLeft: 2 }} title="Data terkunci selama turnamen berjalan">🔒</span>
             )}
           </div>
 
@@ -177,35 +250,113 @@ export default function PlayerList({ players, matchHistory, tournament, onAddPla
           </div>
         )}
 
-        {/* Beyblade expand */}
-        {isExpanded && hasBeyblades && (
+        {/* Expanded panel */}
+        {isExpanded && (
           <div style={{
             border: "1px solid rgba(255,255,255,0.07)", borderTop: "none",
             borderRadius: "0 0 10px 10px",
             background: "rgba(255,255,255,0.02)",
-            padding: "8px 12px", display: "flex", gap: 6, flexWrap: "wrap",
+            padding: "12px 14px",
           }}>
-            <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.25)", fontFamily: "'Orbitron',monospace", width: "100%", marginBottom: 2 }}>
-              BEYBLADE
-            </div>
-            {beyblades.map((bey, i) =>
-              bey.trim() ? (
-                <div key={i} style={{
-                  display: "flex", alignItems: "center", gap: 6,
-                  padding: "5px 10px", border: `1px solid ${BEY_COLORS[i]}33`,
-                  borderRadius: 7, background: `${BEY_COLORS[i]}0d`,
-                  flex: "1 1 auto", minWidth: 100,
-                }}>
-                  <div style={{
-                    width: 18, height: 18, borderRadius: "50%",
-                    border: `1px solid ${BEY_COLORS[i]}66`, background: `${BEY_COLORS[i]}22`,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 9, fontWeight: 700, color: BEY_COLORS[i],
-                    fontFamily: "'Orbitron',monospace", flexShrink: 0,
-                  }}>{i + 1}</div>
-                  <span style={{ color: BEY_COLORS[i], fontSize: 11, fontWeight: 600, letterSpacing: 0.8 }}>{bey}</span>
+
+            {/* ── EDIT FORM (only before tournament) ── */}
+            {isEditing ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {/* Name field */}
+                <div>
+                  <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.3)", fontFamily: "'Orbitron',monospace", marginBottom: 4 }}>
+                    NAMA PEMAIN
+                  </div>
+                  <input
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    style={{ ...inputBase, color: "#fff" }}
+                    placeholder="Nama pemain"
+                    autoFocus
+                    onClick={(e) => e.stopPropagation()}
+                  />
                 </div>
-              ) : null
+
+                {/* Beyblade fields */}
+                <div>
+                  <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.3)", fontFamily: "'Orbitron',monospace", marginBottom: 6 }}>
+                    BEYBLADE
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {([0, 1, 2] as const).map((i) => (
+                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <div style={{
+                          width: 20, height: 20, borderRadius: "50%",
+                          border: `1px solid ${BEY_COLORS[i]}66`,
+                          background: `${BEY_COLORS[i]}22`,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          fontSize: 9, fontWeight: 700, color: BEY_COLORS[i],
+                          fontFamily: "'Orbitron',monospace", flexShrink: 0,
+                        }}>{i + 1}</div>
+                        <input
+                          value={editBeyblades[i]}
+                          onChange={(e) => setBey(i, e.target.value)}
+                          style={{ ...inputBase, borderColor: `${BEY_COLORS[i]}44`, color: BEY_COLORS[i] }}
+                          placeholder={`Beyblade ${i + 1}`}
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Save / Cancel */}
+                <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }} onClick={(e) => e.stopPropagation()}>
+                  <button
+                    onClick={cancelEdit}
+                    style={{ padding: "6px 16px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.6)", cursor: "pointer", fontSize: 11, fontFamily: "'Orbitron',monospace", letterSpacing: 1 }}
+                  >
+                    BATAL
+                  </button>
+                  <button
+                    onClick={() => saveEdit(player.id)}
+                    disabled={saving || !editName.trim()}
+                    style={{ padding: "6px 18px", borderRadius: 8, border: "1px solid #ffd70066", background: "rgba(255,215,0,0.12)", color: "#ffd700", cursor: saving ? "default" : "pointer", fontSize: 11, fontFamily: "'Orbitron',monospace", letterSpacing: 1, opacity: saving ? 0.5 : 1 }}
+                  >
+                    {saving ? "..." : "SIMPAN"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* ── READ-ONLY BEYBLADE VIEW ── */
+              hasBeyblades ? (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.25)", fontFamily: "'Orbitron',monospace", width: "100%", marginBottom: 2 }}>
+                    BEYBLADE
+                  </div>
+                  {beyblades.map((bey, i) =>
+                    bey.trim() ? (
+                      <div key={i} style={{
+                        display: "flex", alignItems: "center", gap: 6,
+                        padding: "5px 10px", border: `1px solid ${BEY_COLORS[i]}33`,
+                        borderRadius: 7, background: `${BEY_COLORS[i]}0d`,
+                        flex: "1 1 auto", minWidth: 100,
+                      }}>
+                        <div style={{
+                          width: 18, height: 18, borderRadius: "50%",
+                          border: `1px solid ${BEY_COLORS[i]}66`, background: `${BEY_COLORS[i]}22`,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          fontSize: 9, fontWeight: 700, color: BEY_COLORS[i],
+                          fontFamily: "'Orbitron',monospace", flexShrink: 0,
+                        }}>{i + 1}</div>
+                        <span style={{ color: BEY_COLORS[i], fontSize: 11, fontWeight: 600, letterSpacing: 0.8 }}>{bey}</span>
+                      </div>
+                    ) : null
+                  )}
+                </div>
+              ) : (
+                /* No beyblades yet — prompt to edit */
+                !tournamentRunning && (
+                  <div style={{ textAlign: "center", color: "rgba(255,255,255,0.3)", fontSize: 11, padding: "8px 0" }}>
+                    Belum ada beyblade. <span style={{ color: "#ffd70088", cursor: "pointer" }} onClick={(e) => startEdit(player, e)}>Tambah sekarang ✎</span>
+                  </div>
+                )
+              )
             )}
           </div>
         )}
@@ -225,7 +376,6 @@ export default function PlayerList({ players, matchHistory, tournament, onAddPla
         boxShadow: glow,
         overflow: "hidden",
       }}>
-        {/* Group header */}
         <div style={{
           padding: "12px 16px",
           borderBottom: `1px solid ${color}22`,
@@ -251,14 +401,12 @@ export default function PlayerList({ players, matchHistory, tournament, onAddPla
               {group.length} pemain
             </div>
           </div>
-          {/* Legend */}
           <div style={{ marginLeft: "auto", display: "flex", gap: 10, fontSize: 9, color: "rgba(255,255,255,0.3)", fontFamily: "'Orbitron',monospace" }}>
             <span>M/W/L</span>
             <span>PTS</span>
           </div>
         </div>
 
-        {/* Player rows */}
         <div style={{ padding: "10px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
           {group.length === 0 ? (
             <div style={{ textAlign: "center", color: "rgba(255,255,255,0.2)", fontSize: 11, padding: "20px 0", fontFamily: "'Rajdhani',sans-serif" }}>
@@ -278,39 +426,36 @@ export default function PlayerList({ players, matchHistory, tournament, onAddPla
     <div className="panel">
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
-        <div className="panel-title" style={{ margin: 0 }}>DAFTAR PEMAIN · KLASEMEN</div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="panel-title" style={{ margin: 0 }}>DAFTAR PEMAIN · KLASEMEN</div>
           {tournamentRunning && (
-            <div style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,120,0,0.7)", fontFamily: "'Orbitron',monospace", padding: "4px 10px", border: "1px solid rgba(255,120,0,0.3)", borderRadius: 6 }}>
-              TURNAMEN BERJALAN
+            <div style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,120,0,0.7)", fontFamily: "'Orbitron',monospace", padding: "3px 8px", border: "1px solid rgba(255,120,0,0.3)", borderRadius: 6 }}>
+              🔒 DATA TERKUNCI
             </div>
           )}
-          <button
-            className="btn-secondary"
-            onClick={onAddPlayer}
-            disabled={tournamentRunning}
-            style={{ fontSize: 11, padding: "8px 16px", opacity: tournamentRunning ? 0.35 : 1, cursor: tournamentRunning ? "not-allowed" : "pointer" }}
-            title={tournamentRunning ? "Tidak bisa menambah pemain saat turnamen berjalan" : undefined}
-          >
-            + TAMBAH PEMAIN
-          </button>
         </div>
+        <button
+          className="btn-secondary"
+          onClick={onAddPlayer}
+          disabled={tournamentRunning}
+          style={{ fontSize: 11, padding: "8px 16px", opacity: tournamentRunning ? 0.35 : 1, cursor: tournamentRunning ? "not-allowed" : "pointer" }}
+          title={tournamentRunning ? "Tidak bisa menambah pemain saat turnamen berjalan" : undefined}
+        >
+          + TAMBAH PEMAIN
+        </button>
       </div>
 
-      {/* === SPLIT VIEW: Group A & B (saat turnamen berjalan) === */}
       {tournamentRunning ? (
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}>
           <GroupTable group={groupA} groupId="A" />
           <GroupTable group={groupB} groupId="B" />
         </div>
       ) : (
-        /* === SINGLE LIST sebelum turnamen dimulai === */
         <>
           {sortedAll.length === 0 ? (
             <div className="empty-text">Belum ada pemain. Tambahkan pemain untuk memulai.</div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {/* Column header */}
               <div style={{
                 display: "grid",
                 gridTemplateColumns: "26px 1fr 60px 70px",

@@ -33,6 +33,10 @@ export function removePlayer(id: string) {
   return remove(ref(db, `players/${id}`));
 }
 
+export function updatePlayer(id: string, name: string, beyblades: [string, string, string]) {
+  return update(ref(db, `players/${id}`), { name, beyblades });
+}
+
 // ─── Match History ─────────────────────────────────────────────────────────────
 
 function normalizeActionLog(raw: unknown): ActionLog[] {
