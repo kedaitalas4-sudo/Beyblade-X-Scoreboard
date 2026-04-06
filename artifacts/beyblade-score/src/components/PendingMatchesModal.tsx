@@ -27,7 +27,12 @@ const arenaLabel: Record<ArenaId, string> = { arena1: "ARENA 1", arena2: "ARENA 
 const arenaAccent: Record<ArenaId, string> = { arena1: "#ffd700", arena2: "#c084fc" };
 const GROUP_COLORS: Record<GroupId, string> = { A: "#00e676", B: "#ff9100" };
 const BRACKET_LABELS: Partial<Record<BracketSlot, string>> = {
+  WB_QF1: "WB Quarter-Final 1", WB_QF2: "WB Quarter-Final 2",
+  WB_QF3: "WB Quarter-Final 3", WB_QF4: "WB Quarter-Final 4",
+  LB_QF1: "LB Quarter-Final 1", LB_QF2: "LB Quarter-Final 2",
+  LB_R2_1: "LB Ronde 2A", LB_R2_2: "LB Ronde 2B",
   WB_SF1: "WB Semi-Final 1", WB_SF2: "WB Semi-Final 2",
+  LB_SF: "LB Semi-Final",
   WB_F: "Winners Final", LB_R1: "LB Round 1",
   LB_F: "Losers Final", GF1: "Grand Final", GF2: "Grand Final 2 (Reset)",
 };
@@ -80,7 +85,14 @@ export default function PendingMatchesModal({
     }
   } else if (stage === "finals") {
     const bracket = tournament.bracket ?? {};
-    const slotOrder: BracketSlot[] = ["WB_SF1", "WB_SF2", "LB_R1", "WB_F", "LB_F", "GF1", "GF2"];
+    const slotOrder: BracketSlot[] = [
+      "WB_QF1", "WB_QF2", "WB_QF3", "WB_QF4",
+      "LB_QF1", "LB_QF2",
+      "WB_SF1", "WB_SF2", "LB_R1",
+      "LB_R2_1", "LB_R2_2",
+      "WB_F", "LB_SF",
+      "LB_F", "GF1", "GF2",
+    ];
     for (const slot of slotOrder) {
       const m = bracket[slot];
       if (!m || !m.p1Id || !m.p2Id || m.winnerId) continue;
