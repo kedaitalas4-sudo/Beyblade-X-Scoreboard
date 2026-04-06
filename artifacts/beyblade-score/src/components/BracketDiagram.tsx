@@ -740,10 +740,8 @@ export default function BracketDiagram({ tournament, matchHistory, busyArenas, o
         {subtitleMap[actualFpg] ?? "Double Elimination"}
       </div>
 
-      {/* Toolbar: legend + zoom controls */}
+      {/* Toolbar: zoom controls + legend */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10, flexWrap: "wrap", gap: 8 }}>
-        <Legend fpg={actualFpg} />
-
         {/* Zoom controls */}
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
           <button
@@ -780,6 +778,8 @@ export default function BracketDiagram({ tournament, matchHistory, busyArenas, o
             }}
           >+</button>
         </div>
+
+        <Legend fpg={actualFpg} />
       </div>
 
       {/* Scroll + zoom canvas */}
