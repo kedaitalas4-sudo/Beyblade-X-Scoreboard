@@ -3,13 +3,15 @@ import type { ArenaId, CurrentMatch } from "@/lib/types";
 
 interface Props {
   match: CurrentMatch;
+  hasChampion?: boolean;
   onClose: () => void;
+  onShowChampions?: () => void;
 }
 
 const arenaLabel: Record<ArenaId, string> = { arena1: "ARENA 1", arena2: "ARENA 2" };
 const arenaAccent: Record<ArenaId, string> = { arena1: "#ffd700", arena2: "#c084fc" };
 
-export default function WinnerModal({ match, onClose }: Props) {
+export default function WinnerModal({ match, hasChampion, onClose, onShowChampions }: Props) {
   const { blueScore, redScore, blueName, redName, arenaId } = match;
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -91,9 +93,26 @@ export default function WinnerModal({ match, onClose }: Props) {
               <div className="modal-score-val red">{redScore}</div>
             </div>
           </div>
-          <button className="btn-modal-back" onClick={onClose}>
-            ← Pilih Pertandingan Berikutnya
-          </button>
+          {hasChampion ? (
+            <button
+              className="btn-modal-back"
+              onClick={() => { onClose(); onShowChampions?.(); }}
+              style={{
+                borderColor: "#ffd700",
+                background: "linear-gradient(90deg, #ffd700bb, #ffd700, #ffd700bb)",
+                color: "#0a0a0f",
+                boxShadow: "0 0 24px rgba(255,215,0,0.5)",
+                fontWeight: 700,
+                letterSpacing: 2,
+              }}
+            >
+              🏆 LIHAT PARA JUARA
+            </button>
+          ) : (
+            <button className="btn-modal-back" onClick={onClose}>
+              ← Pilih Pertandingan Berikutnya
+            </button>
+          )}
         </div>
       </div>
     </div>

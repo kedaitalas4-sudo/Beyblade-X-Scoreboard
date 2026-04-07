@@ -203,6 +203,8 @@ export default function Home() {
     const a = winnerArena?.arenaId ?? "arena1";
     setWinnerArena(null);
     setPendingBracket(null);
+    // If a champion is decided, don't open next-match UI
+    if (tournament?.champion) return;
     // Show pending matches popup if tournament is running
     if (tournament?.status === "running") {
       setSuggestedArena(a);
@@ -395,7 +397,12 @@ export default function Home() {
         />
       )}
       {winnerArena && (
-        <WinnerModal match={winnerArena} onClose={handleWinnerClose} />
+        <WinnerModal
+          match={winnerArena}
+          hasChampion={hasChampion}
+          onClose={handleWinnerClose}
+          onShowChampions={() => setShowChampions(true)}
+        />
       )}
       {showPendingMatches && tournament && (
         <PendingMatchesModal
