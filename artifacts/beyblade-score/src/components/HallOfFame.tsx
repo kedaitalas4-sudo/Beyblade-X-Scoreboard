@@ -1,6 +1,43 @@
 import { useState, useRef } from "react";
 import type { HallOfFameEntry, MatchRecord } from "@/lib/types";
 
+const BEY_COLORS = ["#00aaff", "#ff2a2a", "#ffd700"];
+
+function BeyList({ beyblades }: { beyblades?: [string, string, string] }) {
+  if (!beyblades) return null;
+  const filled = beyblades.filter((b) => b.trim() !== "");
+  if (filled.length === 0) return null;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
+      {beyblades.map((bey, i) =>
+        bey.trim() ? (
+          <div key={i} style={{
+            display: "flex", alignItems: "center", gap: 4,
+            padding: "2px 8px",
+            borderRadius: 5,
+            border: `1px solid ${BEY_COLORS[i]}44`,
+            background: `${BEY_COLORS[i]}10`,
+          }}>
+            <div style={{
+              width: 13, height: 13, borderRadius: "50%",
+              border: `1px solid ${BEY_COLORS[i]}88`,
+              background: `${BEY_COLORS[i]}25`,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 7, fontWeight: 700, color: BEY_COLORS[i],
+              fontFamily: "'Orbitron',monospace", flexShrink: 0,
+            }}>{i + 1}</div>
+            <span style={{
+              color: BEY_COLORS[i], fontSize: 9, fontWeight: 600,
+              letterSpacing: 0.4, fontFamily: "'Rajdhani',sans-serif",
+              whiteSpace: "nowrap",
+            }}>{bey}</span>
+          </div>
+        ) : null
+      )}
+    </div>
+  );
+}
+
 interface Props {
   entries: HallOfFameEntry[];
 }
@@ -194,32 +231,33 @@ export default function HallOfFame({ entries }: Props) {
                 {(entry.championName || entry.secondName || entry.thirdName) && (
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     {[
-                      { icon: "🥇", label: "JUARA 1", name: entry.championName, color: "#ffd700", border: "rgba(255,215,0,0.3)", bg: "rgba(255,215,0,0.07)" },
-                      { icon: "🥈", label: "JUARA 2", name: entry.secondName, color: "#c0c0c0", border: "rgba(192,192,192,0.25)", bg: "rgba(192,192,192,0.04)" },
-                      { icon: "🥉", label: "JUARA 3", name: entry.thirdName, color: "#cd7f32", border: "rgba(205,127,50,0.25)", bg: "rgba(205,127,50,0.04)" },
+                      { icon: "🥇", label: "JUARA 1", name: entry.championName, color: "#ffd700", border: "rgba(255,215,0,0.3)", bg: "rgba(255,215,0,0.07)", beys: entry.championBeyblades },
+                      { icon: "🥈", label: "JUARA 2", name: entry.secondName, color: "#c0c0c0", border: "rgba(192,192,192,0.25)", bg: "rgba(192,192,192,0.04)", beys: entry.secondBeyblades },
+                      { icon: "🥉", label: "JUARA 3", name: entry.thirdName, color: "#cd7f32", border: "rgba(205,127,50,0.25)", bg: "rgba(205,127,50,0.04)", beys: entry.thirdBeyblades },
                     ].map((p) => p.name && (
                       <div key={p.label} style={{
-                        flex: "1 1 130px",
+                        flex: "1 1 160px",
                         padding: "10px 14px",
                         background: p.bg,
                         border: `1px solid ${p.border}`,
                         borderRadius: 10,
-                        display: "flex", alignItems: "center", gap: 8,
                       }}>
-                        <span style={{ fontSize: 20, flexShrink: 0 }}>{p.icon}</span>
-                        <div>
-                          <div style={{ fontSize: 7, fontFamily: "'Orbitron',monospace", letterSpacing: 2, color: `${p.color}99`, marginBottom: 2 }}>
-                            {p.label}
-                          </div>
-                          <div style={{
-                            fontFamily: "'Orbitron',monospace", fontSize: 12, fontWeight: 700,
-                            color: p.color, letterSpacing: 1,
-                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                            maxWidth: 140,
-                          }}>
-                            {p.name}
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: p.beys ? 0 : 0 }}>
+                          <span style={{ fontSize: 20, flexShrink: 0 }}>{p.icon}</span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: 7, fontFamily: "'Orbitron',monospace", letterSpacing: 2, color: `${p.color}99`, marginBottom: 2 }}>
+                              {p.label}
+                            </div>
+                            <div style={{
+                              fontFamily: "'Orbitron',monospace", fontSize: 12, fontWeight: 700,
+                              color: p.color, letterSpacing: 1,
+                              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                            }}>
+                              {p.name}
+                            </div>
                           </div>
                         </div>
+                        <BeyList beyblades={p.beys} />
                       </div>
                     ))}
                   </div>

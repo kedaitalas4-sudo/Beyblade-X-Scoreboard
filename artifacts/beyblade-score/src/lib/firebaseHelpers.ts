@@ -621,7 +621,18 @@ export function subscribeToHallOfFame(callback: (entries: HallOfFameEntry[]) => 
           ? rawPlayers
           : Object.values(rawPlayers as Record<string, { id: string; name: string }>)
         : [];
-      return { ...d, id, matchHistory, players } as HallOfFameEntry;
+      function normBeyArr(raw: unknown): [string, string, string] | undefined {
+        if (!raw) return undefined;
+        if (Array.isArray(raw)) return raw as [string, string, string];
+        const r = raw as Record<number, string>;
+        return [r[0] ?? "", r[1] ?? "", r[2] ?? ""];
+      }
+      return {
+        ...d, id, matchHistory, players,
+        championBeyblades: normBeyArr((d as Record<string, unknown>).championBeyblades),
+        secondBeyblades: normBeyArr((d as Record<string, unknown>).secondBeyblades),
+        thirdBeyblades: normBeyArr((d as Record<string, unknown>).thirdBeyblades),
+      } as HallOfFameEntry;
     });
     entries.sort((a, b) => b.startedAt - a.startedAt);
     callback(entries);
@@ -635,14 +646,29 @@ export async function archiveTournament(
   players: Player[],
 ) {
   if (!tournament.startedAt) return;
+  function normBeys(p?: Player): [string, string, string] | undefined {
+    if (!p) return undefined;
+    const b = p.beyblades;
+    if (Array.isArray(b) && b.some((x) => x.trim())) return b;
+    const r = b as unknown as Record<number, string>;
+    const arr: [string, string, string] = [r?.[0] ?? "", r?.[1] ?? "", r?.[2] ?? ""];
+    return arr.some((x) => x.trim()) ? arr : undefined;
+  }
+  const championPlayer = players.find((p) => p.id === tournament.champion);
+  const secondPlayer   = players.find((p) => p.id === tournament.second);
+  const thirdPlayer    = players.find((p) => p.id === tournament.third);
+
   const entry = stripUndef({
     name: tournament.name || "Turnamen",
     champion: tournament.champion ?? null,
     championName: tournament.championName ?? null,
+    championBeyblades: normBeys(championPlayer) ?? null,
     second: tournament.second ?? null,
     secondName: tournament.secondName ?? null,
+    secondBeyblades: normBeys(secondPlayer) ?? null,
     third: tournament.third ?? null,
     thirdName: tournament.thirdName ?? null,
+    thirdBeyblades: normBeys(thirdPlayer) ?? null,
     startedAt: tournament.startedAt,
     endedAt: tournament.stoppedAt || Date.now(),
     totalRounds: tournament.totalRounds ?? null,
