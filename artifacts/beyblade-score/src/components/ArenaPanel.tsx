@@ -11,6 +11,8 @@ interface Props {
   bumpRed: boolean;
   tournamentRunning?: boolean;
   players?: Player[];
+  hasChampion?: boolean;
+  onShowChampions?: () => void;
   onChange: (team: "blue" | "red", delta: number, reason: string) => void;
   onUndo: () => void;
   onResetScores: () => void;
@@ -68,6 +70,7 @@ function BeybladeList({ beyblades }: { beyblades: [string, string, string] }) {
 
 export default function ArenaPanel({
   arenaId, match, bumpBlue, bumpRed, tournamentRunning = false, players = [],
+  hasChampion = false, onShowChampions,
   onChange, onUndo, onResetScores, onDetermineWinner, onSelectMatch, onCancel,
 }: Props) {
   const noMatch = !match;
@@ -173,6 +176,23 @@ export default function ArenaPanel({
       {/* Controls */}
       <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}>
         {noMatch ? (
+          hasChampion ? (
+            <button
+              className="btn-win"
+              onClick={onShowChampions}
+              style={{
+                padding: "11px 24px", fontSize: 12, letterSpacing: 2,
+                borderColor: "#ffd700",
+                boxShadow: "0 0 24px rgba(255,215,0,0.5)",
+                animation: "none",
+                background: "linear-gradient(90deg, #ffd700bb, #ffd700, #ffd700bb)",
+                color: "#0a0a0f",
+                cursor: "pointer",
+              }}
+            >
+              🏆 LIHAT PARA JUARA
+            </button>
+          ) : (
           <button
             className="btn-win"
             onClick={onSelectMatch}
@@ -193,6 +213,7 @@ export default function ArenaPanel({
           >
             ⚔ {canSelect ? "PILIH PERTANDINGAN" : "TURNAMEN BELUM MULAI"}
           </button>
+          )
         ) : (
           <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
             <button

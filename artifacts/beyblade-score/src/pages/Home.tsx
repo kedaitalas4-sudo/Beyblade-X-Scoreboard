@@ -18,6 +18,7 @@ import BattleLog from "@/components/BattleLog";
 import TournamentControl from "@/components/TournamentControl";
 import MatchSchedule from "@/components/MatchSchedule";
 import HallOfFame from "@/components/HallOfFame";
+import ChampionsModal, { buildChampionEntries } from "@/components/ChampionsModal";
 
 const MIN = -10, MAX = 10;
 
@@ -42,6 +43,7 @@ export default function Home() {
   const [pendingBracket, setPendingBracket] = useState<PrefillInfo | null>(null);
   const [showPendingMatches, setShowPendingMatches] = useState(false);
   const [suggestedArena, setSuggestedArena] = useState<ArenaId>("arena1");
+  const [showChampions, setShowChampions] = useState(false);
 
   const [bumpBlue1, setBumpBlue1] = useState(false);
   const [bumpRed1, setBumpRed1] = useState(false);
@@ -105,6 +107,7 @@ export default function Home() {
   }, [tournament?.status, tournament?.stage, tournament?.startedAt]);
 
   const tournamentRunning = tournament?.status === "running";
+  const hasChampion = !!(tournament?.champion);
   const tournamentActive = tournament?.status === "running" || tournament?.status === "finished";
 
   function bumpAnim(arenaId: ArenaId, team: "blue" | "red") {
@@ -310,6 +313,7 @@ export default function Home() {
         <ArenaPanel
           arenaId="arena1" match={arena1} bumpBlue={bumpBlue1} bumpRed={bumpRed1}
           tournamentRunning={tournamentRunning} players={players}
+          hasChampion={hasChampion} onShowChampions={() => setShowChampions(true)}
           onChange={(team, delta, reason) => handleChange("arena1", team, delta, reason)}
           onUndo={() => handleUndo("arena1")} onResetScores={() => handleResetScores("arena1")}
           onDetermineWinner={() => handleDetermineWinner("arena1")}
@@ -319,6 +323,7 @@ export default function Home() {
         <ArenaPanel
           arenaId="arena2" match={arena2} bumpBlue={bumpBlue2} bumpRed={bumpRed2}
           tournamentRunning={tournamentRunning} players={players}
+          hasChampion={hasChampion} onShowChampions={() => setShowChampions(true)}
           onChange={(team, delta, reason) => handleChange("arena2", team, delta, reason)}
           onUndo={() => handleUndo("arena2")} onResetScores={() => handleResetScores("arena2")}
           onDetermineWinner={() => handleDetermineWinner("arena2")}
@@ -400,6 +405,12 @@ export default function Home() {
           arena2={arena2}
           suggestedArenaId={suggestedArena}
           onClose={() => setShowPendingMatches(false)}
+        />
+      )}
+      {showChampions && tournament && (
+        <ChampionsModal
+          {...buildChampionEntries(tournament, players)}
+          onClose={() => setShowChampions(false)}
         />
       )}
     </div>
